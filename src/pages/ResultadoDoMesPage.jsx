@@ -12,6 +12,8 @@ import { applyLotesVersioned, getAllStrategyNames, getConfigVersions, opSortKey,
  *
  *   - Cada operação é de 1 contrato; com um portfólio escolhido, entra com os
  *     lotes da configuração que valia na data dela.
+ *   - "Todos os robôs" = só os robôs que estavam em algum portfólio do seletor na
+ *     data da operação. Robô fora dos portfólios não aparece.
  *   - Pontos = financeiro ÷ valor do ponto (tabela VALOR_PONTO).
  *   - Não lê mais a planilha Google de resultados.
  */
@@ -203,10 +205,12 @@ export default function ResultadoDoMesPage() {
     [mentPortfolios])
   const portfolio = portfolios.find(p => p.id === portId) || null
 
-  // robôs dos portfólios públicos, 1 contrato cada
+  // só entra a operação de robô que estava em algum portfólio desta página na data dela, 1 contrato cada
   const dados = useMemo(() => {
-    const nomes = new Set(portfolios.flatMap(getAllStrategyNames))
-    const d = montarDados((mentOps || []).filter(o => nomes.has(o.ativo)))
+    const configs = portfolios.map(p => getConfigVersions(p).map(v => ({ desde: String(v.valid_from || ''), robos: new Set(parseRobots(v.robots_json).map(r => r.name)) }))
+      .sort((a, b) => b.desde.localeCompare(a.desde)))
+    const noPortfolio = (o) => { const k = opSortKey(o.abertura); return configs.some(cv => cv.find(v => v.desde <= k)?.robos.has(o.ativo)) }
+    const d = montarDados((mentOps || []).filter(noPortfolio))
     return d.robos.length ? d : null
   }, [mentOps, portfolios])
   const erro = !loading && !dados
@@ -373,7 +377,7 @@ export default function ResultadoDoMesPage() {
                     style={{ appearance: 'none', WebkitAppearance: 'none', width: '100%', background: 'rgba(255,255,255,0.045)', color: s.text,
                       border: `1px solid ${portfolio ? s.accent : 'rgba(255,255,255,0.14)'}`, borderRadius: 10, padding: '10px 40px 10px 14px',
                       fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', outline: 'none' }}>
-                    <option value="">Todos os robôs</option>
+                    <option value="">Todos os robôs dos portfólios</option>
                     {LOGOS_PORTFOLIO.filter(l => portfolios.some(p => p.logo === l)).map(l => (
                       <optgroup key={l} label={ROTULO_LOGO[l]}>
                         {portfolios.filter(p => p.logo === l).map(p => (
