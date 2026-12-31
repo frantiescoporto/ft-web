@@ -6,9 +6,10 @@ import { applyLotesVersioned, getAllStrategyNames, getConfigVersions, opSortKey,
 /**
  * ResultadoDoMesPage.jsx — rota /resultado-do-mes
  *
- * Resultado dos robôs, dia a dia. Usa os mesmos arquivos da página Resultados
- * (mentorados-ops.json e mentorados-portfolios.json, atualizados por
- * `npm run resultados`), então as duas páginas mostram sempre os mesmos números.
+ * Resultado dos robôs, dia a dia, lido direto do painel (URL_PAINEL), que recebe
+ * as operações a cada minuto. Se o painel não responder, a página usa a última
+ * cópia publicada (mentorados-ops.json e mentorados-portfolios.json, a mesma da
+ * página Resultados, que vem do My Dash).
  *
  *   - Cada operação é de 1 contrato; com um portfólio escolhido, entra com os
  *     lotes da configuração que valia na data dela.
@@ -60,6 +61,19 @@ const NOMES = {
   WIN_83: 'ROMP', WDO_34: 'THOR',
 }
 const MESES_NA_TELA = 6
+
+const URL_PAINEL = 'https://painel.tradequantlab.com.br/api/site/resultado-do-mes'
+const ATUALIZAR_MS = 60000
+
+// Resposta do painel no mesmo formato dos arquivos publicados
+function lerPainel(r) {
+  if (!r?.portfolios?.length || !r?.dias?.length) throw new Error('resposta vazia')
+  const versoes = {}
+  r.portfolios.forEach(p => {
+    versoes[p.id] = JSON.stringify(p.versoes.map(v => ({ valid_from: v.desde.replace(/-/g, '') || null, robots_json: JSON.stringify(v.robos) })))
+  })
+  return { versoes, ops: r.dias.map(([ativo, dia, res_op]) => ({ ativo, abertura: dia.split('-').reverse().join('/'), res_op })) }
+}
 
 const s = {
   accent: '#00E0B8',
@@ -192,7 +206,27 @@ export default function ResultadoDoMesPage() {
   const [unidade, setUnidade] = useState('financeiro') // 'financeiro' | 'pontos'
 
   // portfólio escolhido pelo cliente (compartilhável: /resultado-do-mes?portfolio=ID)
-  const { mentPortfolios, mentOps, loading } = useData()
+  const { mentPortfolios, mentOps: opsPublicadas, loading } = useData()
+  const [painel, setPainel] = useState(null)
+  const [tentouPainel, setTentouPainel] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    const buscar = async () => {
+      if (document.hidden) return
+      try {
+        const r = await fetch(URL_PAINEL, { signal: AbortSignal.timeout(8000) })
+        if (!r.ok) throw new Error('HTTP ' + r.status)
+        const d = lerPainel(await r.json())
+        if (vivo) setPainel(d)
+      } catch { /* fica com o que já está na tela */ }
+      if (vivo) setTentouPainel(true)
+    }
+    buscar()
+    const t = setInterval(buscar, ATUALIZAR_MS)
+    document.addEventListener('visibilitychange', buscar)
+    return () => { vivo = false; clearInterval(t); document.removeEventListener('visibilitychange', buscar) }
+  }, [])
+  const mentOps = painel ? painel.ops : (tentouPainel ? opsPublicadas : null)
   const [params, setParams] = useSearchParams()
   const [portId, setPortId] = useState(() => Number(params.get('portfolio')) || null)
   const escolherPortfolio = (id) => {
@@ -201,8 +235,9 @@ export default function ResultadoDoMesPage() {
   }
   const portfolios = useMemo(() => (mentPortfolios || [])
     .filter(p => LOGOS_PORTFOLIO.includes(p.logo))
+    .map(p => (painel?.versoes[p.id] ? { ...p, config_versions: painel.versoes[p.id] } : p))
     .sort((a, b) => LOGOS_PORTFOLIO.indexOf(a.logo) - LOGOS_PORTFOLIO.indexOf(b.logo) || a.name.trim().localeCompare(b.name.trim(), 'pt-BR', { numeric: true })),
-    [mentPortfolios])
+    [mentPortfolios, painel])
   const portfolio = portfolios.find(p => p.id === portId) || null
 
   // só entra a operação de robô que estava em algum portfólio desta página na data dela, 1 contrato cada
@@ -213,7 +248,7 @@ export default function ResultadoDoMesPage() {
     const d = montarDados((mentOps || []).filter(noPortfolio))
     return d.robos.length ? d : null
   }, [mentOps, portfolios])
-  const erro = !loading && !dados
+  const erro = !loading && tentouPainel && !dados
 
   useEffect(() => {
     // cache-buster: força buscar sempre a versão nova do CSV (evita cache do Google/navegador)
