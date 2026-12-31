@@ -9,7 +9,7 @@ import { findPublico, computePublico } from '../lib/publico.js'
  *  Home — Frantiesco Trader (identidade "Apple": dark cinematográfico)
  * ========================================================================== */
 
-// Portfólio público (conta real): curva, acumulado e média mensal saem do mesmo
+// Portfólio público: curva, acumulado e média mensal saem do mesmo
 // cálculo da página da Mentoria (src/lib/publico.js), sobre o capital real de 12k,
 // pelo método do saldo acumulado. Nada aqui é digitado à mão.
 
@@ -201,7 +201,7 @@ export default function HomePage() {
         <div className="ap-wrap ap-hero-in">
           <div className="ap-eyebrow">Método 6015</div>
           <h1 className="ap-h1">Robôs que <span className="g">provam</span><br />o resultado.</h1>
-          <p className="ap-lede">Estratégias quantitativas rodando em conta real, com o histórico aberto. Você vê antes de confiar.</p>
+          <p className="ap-lede">Estratégias quantitativas com o histórico aberto. Você vê antes de confiar.</p>
           <div className="ap-cta">
             <a className="ap-btn grad" href="/resultados" onClick={go('/resultados')}>Ver resultados reais</a>
             <a className="ap-btn ghost" href="/mentoria_metodo6015" onClick={go('/mentoria_metodo6015')}>Conhecer o método</a>
@@ -211,7 +211,7 @@ export default function HomePage() {
         <div className="ap-wrap">
           <div className="ap-specs reveal">
             <div className="ap-spec"><div className="v up mono">{loading || !rentMensal ? '—' : rentMensal}</div><div className="k">Rent. média mensal · portfólio público</div></div>
-            <div className="ap-spec"><div className="v mono">{loading || !pessoal ? '—' : `${pessoal.nMeses} meses`}</div><div className="k">De conta aberta</div></div>
+            <div className="ap-spec"><div className="v mono">{loading || !pessoal ? '—' : `${pessoal.nMeses} meses`}</div><div className="k">De histórico aberto</div></div>
             <div className="ap-spec"><div className="v mono">{stats?.nEstrat == null ? '—' : stats.nEstrat}</div><div className="k">Estratégias</div></div>
             <div className="ap-spec"><div className="v mono">{stats?.pfMedio == null ? '—' : fmtNum(stats.pfMedio)}</div><div className="k">Fator de lucro médio</div></div>
           </div>
@@ -308,7 +308,7 @@ export default function HomePage() {
         </div>
 
         <div className="ap-card reveal" style={{ margin: '38px auto 0', maxWidth: 900 }}>
-          <div className="ap-cbar"><span>Curva de capital · portfólio público</span><span style={{ color: 'var(--up)' }}>● Conta real</span></div>
+          <div className="ap-cbar"><span>Curva de capital · portfólio público</span></div>
           <div className="ap-chart">
             <svg viewBox="0 0 860 210" preserveAspectRatio="none">
               <defs>
@@ -336,7 +336,7 @@ export default function HomePage() {
         </div>
 
         <div className="ap-trio reveal">
-          <a className="ap-tcard" href="/resultados" onClick={go('/resultados')}><div className="tt">Portfólios</div><div className="td">Carteiras recomendadas em conta real.</div><span className="ap-go"><span className="a">Ver →</span></span></a>
+          <a className="ap-tcard" href="/resultados" onClick={go('/resultados')}><div className="tt">Portfólios</div><div className="td">Carteiras recomendadas, mês a mês.</div><span className="ap-go"><span className="a">Ver →</span></span></a>
           <a className="ap-tcard" href="/estrategias" onClick={go('/estrategias')}><div className="tt">Robôs</div><div className="td">Cada estratégia com análise completa.</div><span className="ap-go"><span className="a">Ver →</span></span></a>
           <a className="ap-tcard" href="/resultado-do-mes" onClick={go('/resultado-do-mes')}><div className="tt">Resultados do mês</div><div className="td">O fechamento mais recente, mês a mês.</div><span className="ap-go"><span className="a">Ver →</span></span></a>
         </div>

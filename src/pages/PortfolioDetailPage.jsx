@@ -110,7 +110,7 @@ function VisaoGeralTab({portfolio,metrics,ops}) {
   return (
     <div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(150px,1fr))',gap:10,marginBottom:20}}>
-        <MetCard label="Total conta real" value={fmt(metrics.totalBruto)} color={(metrics.totalBruto||0)>=0?'#34d47e':'#f06060'}/>
+        <MetCard label="Total" value={fmt(metrics.totalBruto)} color={(metrics.totalBruto||0)>=0?'#34d47e':'#f06060'}/>
         <MetCard label="Média mensal" value={fmt(metrics.avgMonthly)} color={(metrics.avgMonthly||0)>=0?'#34d47e':'#f06060'}/>
         <MetCard label="Win Rate" value={(metrics.winRate||0).toFixed(1)+'%'} color={(metrics.winRate||0)>=55?'#34d47e':'#f5a623'}/>
         <MetCard label="Profit Factor" value={(pf).toFixed(2)} color={pf>=1.5?'#34d47e':'#f5a623'}/>
@@ -118,12 +118,6 @@ function VisaoGeralTab({portfolio,metrics,ops}) {
         <MetCard label="M.6015" value={score6015} color={scoreLabel.c} sub={scoreLabel.l}/>
         <MetCard label="Meses positivos" value={`${mesesPos.pos} / ${mesesPos.total}`} color={mesesPos.pos/Math.max(mesesPos.total,1)>=0.6?'#34d47e':'#f5a623'}/>
         <MetCard label="Operações" value={ops.length.toLocaleString('pt-BR')}/>
-      </div>
-
-      {/* Conta Real badge */}
-      <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:16,padding:'10px 16px',background:'rgba(52,212,126,0.08)',border:'1px solid rgba(52,212,126,0.3)',borderRadius:10}}>
-        <span style={{fontSize:14}}>🔴</span>
-        <span style={{fontSize:12,color:'#34d47e',fontWeight:600}}>Conta Real Verificada · Método 6015 · Trade Quant Lab</span>
       </div>
 
       {ops.length>0 && (
@@ -292,7 +286,6 @@ export default function PortfolioDetailPage() {
             <span>{robots.length} estratégias</span>
             <span>{ops.length.toLocaleString('pt-BR')} operações</span>
             <span>{metrics.nMonths} meses</span>
-            <span style={{fontSize:11,fontWeight:700,background:'rgba(52,212,126,0.15)',border:'1px solid rgba(52,212,126,0.4)',color:'#34d47e',padding:'2px 10px',borderRadius:99}}>🔴 CONTA REAL</span>
           </div>
         </div>
         <div style={{display:'flex',gap:2,borderBottom:`1px solid ${s.border}`,marginBottom:24}}>

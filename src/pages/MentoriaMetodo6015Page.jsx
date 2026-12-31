@@ -14,7 +14,7 @@ import './mentoria.css'
 const LINK_ANUAL     = 'https://payfast.greenn.com.br/116632/offer/TQ28Gg'
 const LINK_SEMESTRAL = 'https://payfast.greenn.com.br/116632/offer/H8T6cc'
 
-// ── PORTFÓLIO PÚBLICO (conta real): cálculo compartilhado com a Home ─────────
+// ── PORTFÓLIO PÚBLICO: cálculo compartilhado com a Home ─────────
 // src/lib/publico.js: capital real de 12k, método do saldo acumulado.
 
 // ── Dados ─────────────────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@ const FAQS = [
   { q: 'Tem garantia?',
     a: 'Sim, 7 dias de garantia integral. Se nos primeiros 7 dias você sentir que não é para você, devolvemos 100% do valor. Isso não é garantia de retorno financeiro: mercado sempre envolve risco.' },
   { q: 'Qual a diferença para outros cursos de trading?',
-    a: 'Você opera o mesmo portfólio que eu opero, com resultados em conta real mês a mês, incluindo os meses negativos. Não é teoria com resultados maquiados. É prática real com acompanhamento direto.' },
+    a: 'Você opera o mesmo portfólio que eu opero, com resultados mês a mês, incluindo os meses negativos. Não é teoria com resultados maquiados. É prática real com acompanhamento direto.' },
   { q: 'Depois da mentoria fico sozinho?',
     a: 'Enquanto você está na mentoria (semestral ou anual), tem acesso completo. Ao final, você sai com o conhecimento, os robôs configurados e a lógica para continuar.' },
 ]
@@ -147,10 +147,10 @@ export default function MentoriaMetodo6015Page() {
             </h1>
             <p className="m6-hero-sub">
               O Método 6015 não é um curso comum: é um acompanhamento completo com os mesmos
-              robôs e portfólio que eu opero, em conta real, mês a mês.
+              robôs e portfólio que eu opero, mês a mês.
             </p>
             <div className="m6-hero-stats">
-              <div><b>{pub ? `+${Math.round(pub.acumulado)}%` : '—'}</b><span>acumulado em conta real</span></div>
+              <div><b>{pub ? `+${Math.round(pub.acumulado)}%` : '—'}</b><span>acumulado</span></div>
               <div><b>~40</b><span>robôs disponíveis</span></div>
               <div><b>3–5 min</b><span>por dia já é suficiente</span></div>
             </div>
@@ -177,7 +177,7 @@ export default function MentoriaMetodo6015Page() {
 
       {/* PROOF BAR */}
       <div className="m6-proof-bar">
-        {['✔ Conta real, mês a mês','✔ Nem todo mês é positivo, e isso é intencional','✔ Foco no longo prazo','✔ Sem sala de sinais. Sem promessa milagrosa.'].map(t => (
+        {['✔ Resultado publicado mês a mês','✔ Nem todo mês é positivo, e isso é intencional','✔ Foco no longo prazo','✔ Sem sala de sinais. Sem promessa milagrosa.'].map(t => (
           <span key={t}>{t}</span>
         ))}
       </div>
@@ -185,7 +185,7 @@ export default function MentoriaMetodo6015Page() {
       {/* RESULTADOS */}
       <section className="m6-section">
         <div className="m6-wrap">
-          <FadeIn><p className="m6-label">RESULTADOS REAIS · CONTA REAL{pub ? ` · ${pub.from.toUpperCase()} → ${pub.to.toUpperCase()}` : ''}</p></FadeIn>
+          <FadeIn><p className="m6-label">RESULTADOS{pub ? ` · ${pub.from.toUpperCase()} → ${pub.to.toUpperCase()}` : ''}</p></FadeIn>
           <FadeIn delay={80}><h2 className="m6-h2">{pub ? `${pub.nMeses} meses` : 'Meses reais'}. Sem edição. Sem cortes.</h2></FadeIn>
           <FadeIn delay={160}><p className="m6-sub">Incluindo os meses negativos, porque é assim que o mercado funciona, e é assim que o Método 6015 se apresenta.</p></FadeIn>
 
@@ -267,7 +267,7 @@ export default function MentoriaMetodo6015Page() {
           <div className="m6-nums">
             {[
               { n: 40,  s: '',   lbl: 'robôs disponíveis'     },
-              { n: pub ? Math.round(pub.acumulado) : 0, s: '%',  lbl: 'acumulado conta real' },
+              { n: pub ? Math.round(pub.acumulado) : 0, s: '%',  lbl: 'acumulado' },
               { n: 30,  s: 'h+', lbl: 'horas de treinamento'  },
               { n: 1,   s: 'k',  lbl: 'mínimo pra começar'    },
             ].map(({ n, s, lbl }, i) => (

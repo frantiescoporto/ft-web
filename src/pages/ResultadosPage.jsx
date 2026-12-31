@@ -409,7 +409,7 @@ function PrintModal({portfolio,ops,onClose}) {
           ))}
         </div>
         <div style={{background:'rgba(255,255,255,0.03)',borderTop:'1px solid rgba(255,255,255,0.06)',padding:'12px 32px',display:'flex',justifyContent:'space-between'}}>
-          <div style={{fontSize:10,color:'rgba(255,255,255,0.25)'}}>Conta real verificada · Método 6015 · Trade Quant Lab</div>
+          <div style={{fontSize:10,color:'rgba(255,255,255,0.25)'}}>Método 6015 · Trade Quant Lab</div>
           <div style={{fontSize:10,color:'rgba(255,255,255,0.25)'}}>{todayStr()}</div>
         </div>
       </div>
@@ -724,7 +724,7 @@ function DiarioTab({ portfolios, allOps }) {
 
           {/* Rodapé */}
           <div style={{ padding:'10px 24px', background:'rgba(255,255,255,0.02)', borderTop:'1px solid var(--border)', display:'flex', justifyContent:'space-between' }}>
-            <span style={{ fontSize:11, color:'var(--text-hint)' }}>Conta real verificada · Trade Quant Lab</span>
+            <span style={{ fontSize:11, color:'var(--text-hint)' }}>Trade Quant Lab</span>
             <span style={{ fontSize:11, color:'var(--text-hint)' }}>{dateFormatted}</span>
           </div>
         </div>
@@ -2252,7 +2252,7 @@ function InstaCardPlataforma({ group, portfolios, allOps, monthKey }) {
       <div style={{padding:'14px 28px',borderTop:'1px solid rgba(255,255,255,0.06)',display:'flex',justifyContent:'space-between',alignItems:'center',flexShrink:0}}>
         <div style={{display:'flex',alignItems:'center',gap:8}}>
           <img src={getLogoSrc('frantiesco')} style={{height:18,objectFit:'contain',opacity:.7}} alt="" onError={e=>e.target.style.display='none'}/>
-          <span style={{fontSize:10,color:'rgba(255,255,255,0.25)',letterSpacing:'.05em'}}>CONTA REAL VERIFICADA</span>
+          <span style={{fontSize:10,color:'rgba(255,255,255,0.25)',letterSpacing:'.05em'}}>TRADE QUANT LAB</span>
         </div>
         <span style={{fontSize:10,color:'rgba(255,255,255,0.2)'}}>{monthLabel}</span>
       </div>
@@ -2366,7 +2366,7 @@ function InstaCardPortfolio({ portfolio, allOps, monthKey }) {
       <div style={{padding:'10px 28px',borderTop:'1px solid rgba(255,255,255,0.06)',display:'flex',justifyContent:'space-between',alignItems:'center',flexShrink:0}}>
         <div style={{display:'flex',alignItems:'center',gap:8}}>
           <img src={getLogoSrc('frantiesco')} style={{height:16,objectFit:'contain',opacity:.6}} alt="" onError={e=>e.target.style.display='none'}/>
-          <span style={{fontSize:9,color:'rgba(255,255,255,0.2)',letterSpacing:'.05em'}}>CONTA REAL VERIFICADA · MÉTODO 6015</span>
+          <span style={{fontSize:9,color:'rgba(255,255,255,0.2)',letterSpacing:'.05em'}}>MÉTODO 6015</span>
         </div>
         <span style={{fontSize:9,color:'rgba(255,255,255,0.15)'}}>{monthLabel}</span>
       </div>
@@ -2630,7 +2630,6 @@ export default function ResultadosPage() {
       <div className="page-header" style={{marginBottom:24}}>
         <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
           <h1 style={{margin:0,fontSize:22,fontWeight:700}}>Resultados</h1>
-          <span style={{fontSize:11,fontWeight:700,background:'rgba(52,212,126,0.15)',border:'1px solid rgba(52,212,126,0.4)',color:'#34d47e',padding:'3px 12px',borderRadius:99,letterSpacing:'.06em'}}>🟢 CONTA REAL</span>
         </div>
         <div style={{fontSize:13,color:'var(--text-muted)',marginTop:4}}>Portfólios Recomendados · Método 6015</div>
         {!loading&&!apiError&&portfolios.length>0&&<div style={{color:'var(--text-muted)',fontSize:13,marginTop:4}}>{portfolios.length} portfólio{portfolios.length!==1?'s':''} · {Object.values(allOps).reduce((s,o)=>s+o.length,0)} ops mapeadas</div>}

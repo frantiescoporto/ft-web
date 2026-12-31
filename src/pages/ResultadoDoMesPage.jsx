@@ -1,59 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useData } from '../context/DataContext.jsx'
-import { getConfigVersions, parseRobots } from '../lib/publico.js'
+import { applyLotesVersioned, getAllStrategyNames, getConfigVersions, opSortKey, parseRobots } from '../lib/publico.js'
 
 /**
  * ResultadoDoMesPage.jsx — rota /resultado-do-mes
  *
- * Acompanhamento do resultado dos robôs, dia a dia, lido de uma planilha Google
- * publicada como CSV. Nenhum número é digitado no código.
+ * Resultado dos robôs, dia a dia. Usa os mesmos arquivos da página Resultados
+ * (mentorados-ops.json e mentorados-portfolios.json, atualizados por
+ * `npm run resultados`), então as duas páginas mostram sempre os mesmos números.
  *
- * ── CONFIGURAR ───────────────────────────────────────────────────────────────
- * 1) Na planilha: Arquivo → Compartilhar → Publicar na web → aba do resultado
- *    diário → CSV. Cole a URL em CSV_PUBLICADO (ou deixe vazio e a página tenta
- *    ler direto pelo PLANILHA_ID).
- *
- * ── FORMATO DA PLANILHA ──────────────────────────────────────────────────────
- *   Linha 1:  ALGORÍTMO | (total) | 03/08/2026 | 04/08/2026 | ...
- *   Linhas:   WIN_03    | -R$ 63  |            |            | R$ 27 | ...
- *
- *   - Coluna A: nome do robô.
- *   - Coluna B (cabeçalho vazio): total do robô. A página NÃO usa esse número
- *     para somar — ela soma os dias. Serve só de conferência: se a soma dos
- *     dias não bater com essa coluna, a página avisa na tela.
- *   - Demais colunas: um pregão cada, resultado FINANCEIRO do dia (R$).
- *     Célula vazia = não operou.
- *   - Basta acrescentar colunas de data à direita. A página detecta os meses
- *     sozinha e abre no mais recente — a URL nunca muda.
- *
- *   Colunas OPCIONAIS, se um dia você quiser: `ativo`, `lotes`, `valor_ponto`.
- *   Existindo, mandam mais que a convenção de nome abaixo.
- *
- * ── PONTOS ───────────────────────────────────────────────────────────────────
- *   A planilha só traz o financeiro. Os pontos vêm de:
- *       pontos = financeiro ÷ (valor do ponto × lotes)
- *   O ativo sai do prefixo do nome do robô (WIN_ → WINFUT, WDO_ → WDOFUT...)
- *   e o valor do ponto da tabela VALOR_PONTO abaixo. Ativo sem valor de ponto
- *   preenchido aparece só com o financeiro.
- *
- * IMPORTANTE: esta página mostra o que está na planilha. Ela não é tempo real
- * e não deve ser anunciada como tal — o topo informa o último pregão lançado.
+ *   - Cada operação é de 1 contrato; com um portfólio escolhido, entra com os
+ *     lotes da configuração que valia na data dela.
+ *   - Pontos = financeiro ÷ valor do ponto (tabela VALOR_PONTO).
+ *   - Não lê mais a planilha Google de resultados.
  */
 
-const PLANILHA_ID = '1emn2ZOD1yN8CgMPp1jrnujTqXNoBOPJ_F7z3MOADQk4'
-const CSV_PUBLICADO = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRa79HNQl2JGz6D8QUB4FRqAERgR0j04aoBdObK4PuQ0ImIHdukpwX4-OA2CQ5pZoIkf3pf0CHx1oJr/pub?gid=0&single=true&output=csv' // Publicar na web → CSV (aba de resultados diários)
-
-// Aba da planilha com o link de assinatura individual de cada robô.
+// Link de assinatura individual de cada robô: aba de uma planilha publicada como CSV (opcional).
 // Formato:  codigo do robo | link | nome (opcional)
 //   WIN_03 | https://nelogica.com.br/... | Nome comercial
 // Robô sem link fica opaco na tabela, com "em breve" no lugar do botão.
-const ABA_LINKS = 'links'
-const CSV_LINKS_PUBLICADO = '' // ← URL do CSV publicado DESSA aba, se precisar
+const CSV_LINKS_PUBLICADO = '' // vazio = nenhum link, sem consulta à planilha
 
 const FONTES_LINKS = [
   CSV_LINKS_PUBLICADO,
-  PLANILHA_ID && `https://docs.google.com/spreadsheets/d/${PLANILHA_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(ABA_LINKS)}`,
 ].filter(Boolean)
 
 // Assinatura dos robôs (mesmo checkout usado na página da Copa)
@@ -61,12 +31,6 @@ const LINK_ASSINATURA = 'https://payfast.greenn.com.br/gs8wdp6'
 const WHATSAPP = 'https://wa.me/5553999010262?text=' + encodeURIComponent(
   'Olá Frantiesco! Vi o resultado dos robôs no site e quero saber mais sobre a assinatura.'
 )
-
-const FONTES_CSV = [
-  CSV_PUBLICADO,
-  PLANILHA_ID && `https://docs.google.com/spreadsheets/d/${PLANILHA_ID}/gviz/tq?tqx=out:csv`,
-  PLANILHA_ID && `https://docs.google.com/spreadsheets/d/${PLANILHA_ID}/export?format=csv`,
-].filter(Boolean)
 
 // Ativo deduzido do prefixo do nome do robô
 const ATIVO_POR_PREFIXO = {
@@ -79,13 +43,21 @@ const ATIVO_POR_PREFIXO = {
 const VALOR_PONTO = {
   WINFUT: 0.20,
   WDOFUT: 10.00,
-  // BITFUT: preencher quando entrar robô de bitcoin na planilha
 }
 
 function ativoDoRobo(nome) {
   const pref = String(nome || '').split('_')[0].toUpperCase()
   return ATIVO_POR_PREFIXO[pref] || ''
 }
+
+// Nome comercial de cada robô (a aba de links, se trouxer nome, manda mais)
+const NOMES = {
+  WIN_02: 'TREND FOLLOW', WIN_06: 'ØDGER', WIN_07: 'ODIN', WIN_10: 'WULFGAR', WIN_16: 'VIPER / KAMIKAZE',
+  WIN_22: 'IRONFLOW / WAVETREND', WIN_25: 'GT6', WIN_27: 'THORHAMMER', WIN_36: 'HUNTER / SIGURD',
+  WIN_38: 'AVENGER', WIN_39: 'FENRIR', WIN_41: 'STIKADINHO', WIN_71: 'ASG_VALKYRIE', WIN_85: 'BJORN',
+  WIN_83: 'ROMP', WDO_34: 'THOR',
+}
+const MESES_NA_TELA = 6
 
 const s = {
   accent: '#00E0B8',
@@ -125,118 +97,34 @@ function parseCSV(text) {
   return rows.filter(r => r.some(c => String(c).trim() !== ''))
 }
 
-const EH_DATA = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/
-
-function toNum(v) {
-  if (v == null) return null
-  let t = String(v).trim()
-  if (!t) return null
-  const negativo = t.indexOf('-') >= 0 || /^\(.*\)$/.test(t)
-  t = t.replace(/[^0-9.,]/g, '')
-  if (!t) return null
-  if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.')
-  const n = parseFloat(t)
-  if (!isFinite(n)) return null
-  return negativo ? -Math.abs(n) : n
-}
-
 const semAcento = (v) => String(v == null ? '' : v).toLowerCase()
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
 
-function acharCol(cab, nomes) {
-  const cols = cab.map(semAcento)
-  for (const n of nomes) {
-    const i = cols.indexOf(n)
-    if (i >= 0) return i
-  }
-  for (const n of nomes) {
-    const i = cols.findIndex(c => c && c.indexOf(n) === 0)
-    if (i >= 0) return i
-  }
-  return null
-}
-
-function lerPlanilha(texto) {
-  const rows = parseCSV(texto)
-  if (rows.length < 2) throw new Error('planilha vazia')
-  const cab = rows[0]
-
-  const colunasData = []
-  cab.forEach((c, i) => {
-    const m = EH_DATA.exec(String(c).trim())
-    if (!m) return
-    const dia = m[1].padStart(2, '0')
-    const mes = m[2].padStart(2, '0')
-    const ano = m[3].length === 2 ? '20' + m[3] : m[3]
-    colunasData.push({ i, dia: +dia, chaveMes: `${ano}-${mes}`, chaveDia: `${ano}-${mes}-${dia}` })
-  })
-  if (!colunasData.length) throw new Error('nenhuma coluna de data no cabecalho')
-
-  const cRobo = acharCol(cab, ['robo', 'algoritmo', 'nome', 'estrategia']) ?? 0
-  const cAtivo = acharCol(cab, ['ativo', 'papel', 'contrato'])
-  const cLotes = acharCol(cab, ['lotes', 'lote', 'contratos', 'qtd'])
-  const cPonto = acharCol(cab, ['valorponto', 'valordoponto', 'pontovalor'])
-  // nome comercial do robô, se a planilha trouxer numa coluna própria
-  let cNome = acharCol(cab, ['nome', 'apelido', 'nomedorobo', 'nomecomercial'])
-  if (cNome === cRobo) cNome = null
-
-  // coluna de total: a primeira coluna sem papel definido antes da 1ª data
-  const primeiraData = colunasData[0].i
-  let cTotal = null
-  for (let i = 0; i < primeiraData; i++) {
-    if (i !== cRobo && i !== cAtivo && i !== cLotes && i !== cPonto && i !== cNome) { cTotal = i; break }
-  }
-
-  const robos = []
-  const divergencias = []
-  rows.slice(1).forEach(r => {
-    const nome = String(r[cRobo] || '').trim()
-    if (!nome || /^https?:/i.test(nome)) return
-
-    const ativo = (cAtivo != null && String(r[cAtivo] || '').trim()) || ativoDoRobo(nome)
-    const lotes = (cLotes == null ? null : toNum(r[cLotes])) || 1
-    const daPlanilha = cPonto == null ? null : toNum(r[cPonto])
-    const valorPonto = daPlanilha != null ? daPlanilha : (VALOR_PONTO[ativo] != null ? VALOR_PONTO[ativo] : null)
-
-    const dias = {}
-    colunasData.forEach(cd => {
-      const v = toNum(r[cd.i])
-      if (v == null) return
-      dias[cd.chaveDia] = {
-        financeiro: v,
-        pontos: valorPonto && valorPonto > 0 ? v / (valorPonto * lotes) : null,
-      }
-    })
-    // conferência contra a coluna de total da planilha
-    if (cTotal != null) {
-      const totalPlanilha = toNum(r[cTotal])
-      if (totalPlanilha != null) {
-        const soma = Object.keys(dias).reduce((a, k) => a + dias[k].financeiro, 0)
-        if (Math.abs(soma - totalPlanilha) > 0.01) {
-          divergencias.push({ robo: nome, planilha: totalPlanilha, soma })
-        }
-      }
+// Agrupa as operações por robô e por dia
+function montarDados(ops) {
+  const porRobo = new Map()
+  const datas = new Set()
+  ops.forEach(o => {
+    const k = opSortKey(o.abertura)
+    if (k.length !== 8) return
+    const chaveDia = `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6, 8)}`
+    datas.add(chaveDia)
+    if (!porRobo.has(o.ativo)) {
+      const ativo = ativoDoRobo(o.ativo)
+      porRobo.set(o.ativo, { nome: o.ativo, apelido: NOMES[o.ativo] || '', ativo, lotes: 1, valorPonto: VALOR_PONTO[ativo] ?? null, dias: {} })
     }
-
-    robos.push({ nome, apelido: cNome == null ? '' : String(r[cNome] || '').trim(),
-      ativo, lotes, valorPonto, dias })
+    const r = porRobo.get(o.ativo)
+    const d = r.dias[chaveDia] || (r.dias[chaveDia] = { financeiro: 0, pontos: r.valorPonto ? 0 : null })
+    d.financeiro += o.res_op || 0
+    if (r.valorPonto) d.pontos += (o.res_1 ?? o.res_op ?? 0) / r.valorPonto
   })
-  if (!robos.length) throw new Error('nenhum robo encontrado')
-
-  const meses = [...new Set(colunasData.map(c => c.chaveMes))].sort()
   const diasPorMes = {}
-  colunasData.forEach(c => {
-    if (!diasPorMes[c.chaveMes]) diasPorMes[c.chaveMes] = []
-    diasPorMes[c.chaveMes].push(c)
+  ;[...datas].sort().forEach(chaveDia => {
+    const m = chaveDia.slice(0, 7)
+    ;(diasPorMes[m] || (diasPorMes[m] = [])).push({ dia: +chaveDia.slice(8), chaveMes: m, chaveDia })
   })
-
-  // último pregão que realmente tem lançamento
-  let ultimoDia = null
-  colunasData.forEach(c => {
-    if (robos.some(r => r.dias[c.chaveDia])) ultimoDia = c.chaveDia
-  })
-
-  return { robos, meses, diasPorMes, ultimoDia, divergencias }
+  return { robos: [...porRobo.values()], diasPorMes, meses: Object.keys(diasPorMes).sort().slice(-MESES_NA_TELA),
+    ultimoDia: [...datas].sort().pop() || null }
 }
 
 function lerLinks(texto) {
@@ -286,13 +174,6 @@ const rotuloDia = (k) => {
 const LOGOS_PORTFOLIO = ['6015', 'nelogica']
 const ROTULO_LOGO = { '6015': 'Mentoria Método 6015', nelogica: 'Nelogica' }
 
-// A planilha traz o resultado de cada robô SEM coluna de lotes.
-//   true  → cada linha da planilha é o resultado de 1 contrato; a página multiplica
-//           pelos lotes do portfólio (config_versions mais recente do TQL).
-//   false → a planilha já traz o que entrou na conta com os lotes reais; a página
-//           só filtra os robôs do portfólio, sem multiplicar.
-const PLANILHA_POR_CONTRATO = true
-
 function robosAtuais(portfolio) {
   const cv = getConfigVersions(portfolio).slice()
     .sort((a, b) => String(b.valid_from || '').localeCompare(String(a.valid_from || '')))
@@ -303,15 +184,13 @@ function robosAtuais(portfolio) {
 
 export default function ResultadoDoMesPage() {
   const navigate = useNavigate()
-  const [dados, setDados] = useState(null)
   const [links, setLinks] = useState(null)
-  const [erro, setErro] = useState(null)
   const [mesSel, setMesSel] = useState(null)
   const [diaSel, setDiaSel] = useState(null)
   const [unidade, setUnidade] = useState('financeiro') // 'financeiro' | 'pontos'
 
   // portfólio escolhido pelo cliente (compartilhável: /resultado-do-mes?portfolio=ID)
-  const { mentPortfolios } = useData()
+  const { mentPortfolios, mentOps, loading } = useData()
   const [params, setParams] = useSearchParams()
   const [portId, setPortId] = useState(() => Number(params.get('portfolio')) || null)
   const escolherPortfolio = (id) => {
@@ -324,26 +203,18 @@ export default function ResultadoDoMesPage() {
     [mentPortfolios])
   const portfolio = portfolios.find(p => p.id === portId) || null
 
+  // robôs dos portfólios públicos, 1 contrato cada
+  const dados = useMemo(() => {
+    const nomes = new Set(portfolios.flatMap(getAllStrategyNames))
+    const d = montarDados((mentOps || []).filter(o => nomes.has(o.ativo)))
+    return d.robos.length ? d : null
+  }, [mentOps, portfolios])
+  const erro = !loading && !dados
+
   useEffect(() => {
-    if (!FONTES_CSV.length) { setErro('sem-csv'); return }
     // cache-buster: força buscar sempre a versão nova do CSV (evita cache do Google/navegador)
     const semCache = (u) => u + (u.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now()
     let vivo = true
-    ;(async () => {
-      let ultimo = 'nenhuma fonte respondeu'
-      for (const url of FONTES_CSV) {
-        try {
-          const r = await fetch(semCache(url))
-          if (!r.ok) { ultimo = 'HTTP ' + r.status; continue }
-          const lido = lerPlanilha(await r.text())
-          if (!vivo) return
-          setDados(lido)
-          return
-        } catch (e) { ultimo = String(e && e.message ? e.message : e) }
-      }
-      if (vivo) setErro(ultimo)
-    })()
-
     // aba de links — falha aqui não quebra a página, só some o botão de assinar
     ;(async () => {
       for (const url of FONTES_LINKS) {
@@ -364,19 +235,14 @@ export default function ResultadoDoMesPage() {
 
   // recorte do portfólio: só os robôs dele, financeiro multiplicado pelos lotes
   const vista = useMemo(() => {
-    if (!dados || !portfolio) return { robos: dados ? dados.robos : [], faltando: [], capital: 0 }
-    const rc = robosAtuais(portfolio)
-    const lotes = {}; rc.forEach(r => { lotes[r.name] = r.lotes || 1 })
-    const robos = dados.robos.filter(r => lotes[r.nome] !== undefined).map(r => {
-      const l = PLANILHA_POR_CONTRATO ? lotes[r.nome] : 1
-      if (l === 1) return r
-      const dias = {}
-      Object.keys(r.dias).forEach(k => { dias[k] = { financeiro: r.dias[k].financeiro * l, pontos: r.dias[k].pontos } })
-      return { ...r, dias, lotesPortfolio: l }
-    })
-    const faltando = rc.filter(r => !dados.robos.some(x => x.nome === r.name)).map(r => r.name)
-    return { robos, faltando, capital: parseFloat(portfolio.capital_inicial) || 0 }
-  }, [dados, portfolio])
+    if (!dados || !portfolio) return { robos: dados ? dados.robos : [], capital: 0 }
+    const nomes = new Set(getAllStrategyNames(portfolio))
+    const ops = (mentOps || []).filter(o => nomes.has(o.ativo)).map(o => ({ ...o, res_1: o.res_op || 0 }))
+    const lotes = {}; robosAtuais(portfolio).forEach(r => { lotes[r.name] = r.lotes || 1 })
+    const robos = montarDados(applyLotesVersioned(ops, getConfigVersions(portfolio))).robos
+      .map(r => (lotes[r.nome] > 1 ? { ...r, lotesPortfolio: lotes[r.nome] } : r))
+    return { robos, capital: parseFloat(portfolio.capital_inicial) || 0 }
+  }, [dados, portfolio, mentOps])
 
   const resumo = useMemo(() => {
     if (!dados || !mes) return null
@@ -452,7 +318,7 @@ export default function ResultadoDoMesPage() {
           marginBottom: 20, background: `${s.accent}0d` }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: s.accent,
             display: 'inline-block', boxShadow: `0 0 8px ${s.accent}` }} />
-          EXTRATO DA CONTA REAL · LANÇADO A CADA PREGÃO
+          RESULTADO DIÁRIO DOS ROBÔS
         </div>
 
         <h1 style={{ fontSize: 'clamp(32px, 4.6vw, 52px)', fontWeight: 900,
@@ -463,9 +329,8 @@ export default function ResultadoDoMesPage() {
 
         <p style={{ fontSize: 'clamp(15px, 1.5vw, 17px)', color: s.muted,
           lineHeight: 1.7, maxWidth: 640, marginBottom: 0 }}>
-          Nada aqui é backtest ou simulação: são as operações executadas na conta real,
-          robô por robô, lançadas depois de cada pregão. Clique em um dia do calendário
-          para ver quanto cada robô fez naquele pregão.
+          O resultado de cada robô, pregão por pregão. Clique em um dia do calendário
+          para ver quanto cada robô fez.
           {dados && dados.ultimoDia && (
             <> Último pregão lançado: <strong style={{ color: s.text }}>{rotuloDia(dados.ultimoDia)}</strong>.</>
           )}
@@ -478,13 +343,10 @@ export default function ResultadoDoMesPage() {
           <div style={{ background: s.card, border: `1px solid ${s.warning}44`,
             borderRadius: 14, padding: '28px 32px' }}>
             <div style={{ color: s.warning, fontWeight: 800, marginBottom: 10 }}>
-              {erro === 'sem-csv' ? 'Planilha ainda não conectada' : 'Não consegui carregar o resultado'}
+              Não consegui carregar o resultado
             </div>
             <p style={{ color: s.muted, fontSize: 14, lineHeight: 1.7, margin: 0 }}>
-              Publique a aba do resultado diário (Arquivo → Compartilhar → Publicar na web →
-              CSV) e cole a URL em <code style={{ color: s.accent }}>CSV_PUBLICADO</code>, no
-              topo de <code style={{ color: s.accent }}>ResultadoDoMesPage.jsx</code>.
-              {erro !== 'sem-csv' && <><br /><span style={{ fontSize: 12, opacity: .7 }}>Detalhe técnico: {erro}</span></>}
+              Atualize a página em alguns instantes.
             </p>
           </div>
         </section>
@@ -493,19 +355,6 @@ export default function ResultadoDoMesPage() {
       {!erro && !dados && (
         <section style={{ maxWidth: 1100, margin: '0 auto 60px', padding: '0 32px', color: s.muted }}>
           Carregando...
-        </section>
-      )}
-
-      {/* conferência: soma dos dias x coluna de total da planilha */}
-      {dados && dados.divergencias && dados.divergencias.length > 0 && (
-        <section style={{ maxWidth: 1100, margin: '0 auto', padding: '16px 32px 0' }}>
-          <div style={{ background: `${s.warning}12`, border: `1px solid ${s.warning}44`,
-            borderRadius: 12, padding: '14px 18px', fontSize: 12.5, color: s.warning, lineHeight: 1.6 }}>
-            <strong>Conferir planilha:</strong> em {dados.divergencias.length} rob{dados.divergencias.length === 1 ? 'ô' : 'ôs'} a
-            soma dos pregões não bate com a coluna de total:{' '}
-            {dados.divergencias.slice(0, 4).map(d => `${d.robo} (total ${fmtRS(d.planilha)}, soma ${fmtRS(d.soma)})`).join(' · ')}
-            {dados.divergencias.length > 4 ? ' ...' : ''}. A página está somando os pregões.
-          </div>
         </section>
       )}
 
@@ -524,7 +373,7 @@ export default function ResultadoDoMesPage() {
                     style={{ appearance: 'none', WebkitAppearance: 'none', width: '100%', background: 'rgba(255,255,255,0.045)', color: s.text,
                       border: `1px solid ${portfolio ? s.accent : 'rgba(255,255,255,0.14)'}`, borderRadius: 10, padding: '10px 40px 10px 14px',
                       fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', outline: 'none' }}>
-                    <option value="">Todos os robôs da conta</option>
+                    <option value="">Todos os robôs</option>
                     {LOGOS_PORTFOLIO.filter(l => portfolios.some(p => p.logo === l)).map(l => (
                       <optgroup key={l} label={ROTULO_LOGO[l]}>
                         {portfolios.filter(p => p.logo === l).map(p => (
@@ -542,11 +391,6 @@ export default function ResultadoDoMesPage() {
                     ? <>Somando só os robôs de <strong style={{ color: s.text }}>{portfolio.name.trim()}</strong>{vista.robos.some(r => r.lotesPortfolio) ? ', com os lotes da configuração' : ''}.</>
                     : 'Escolha o seu portfólio pra ver o resultado dele no mês.'}
                 </div>
-                {portfolio && vista.faltando.length > 0 && (
-                  <div style={{ flexBasis: '100%', fontSize: 12, color: s.warning }}>
-                    Robôs deste portfólio que ainda não estão na planilha: {vista.faltando.join(', ')}.
-                  </div>
-                )}
               </div>
             </section>
           )}
@@ -605,7 +449,7 @@ export default function ResultadoDoMesPage() {
           {/* ── DETALHE DO DIA ── */}
           {diaAberto && (
             <section style={{ maxWidth: 1100, margin: '0 auto', padding: '32px 32px 0' }}>
-              <DetalheDoDia dia={diaAberto} robos={dados.robos} total={resumo.porDia[diaAberto]}
+              <DetalheDoDia dia={diaAberto} robos={vista.robos} total={resumo.porDia[diaAberto]}
                 ehPontos={ehPontos} onFechar={() => setDiaSel(null)} />
             </section>
           )}
@@ -893,7 +737,7 @@ function Ficha({ resumo, mes, portfolio, capital, ehPontos, ultimoDia }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.pos, boxShadow: `0 0 10px ${s.pos}` }} />
           <span style={{ fontSize: 11.5, letterSpacing: '.16em', textTransform: 'uppercase', color: s.text, fontFamily: "'Geist Mono', monospace" }}>
-            Conta real · {portfolio ? portfolio.name.trim() : 'todos os robôs'}
+            {portfolio ? portfolio.name.trim() : 'Todos os robôs'}
           </span>
         </div>
         <div style={{ fontSize: 13, color: s.muted, marginBottom: 6 }}>Resultado de {mesNome}</div>
@@ -903,7 +747,7 @@ function Ficha({ resumo, mes, portfolio, capital, ehPontos, ultimoDia }) {
         </div>
         {secundario && <div style={{ fontSize: 14, color: s.muted, marginTop: 10, fontFamily: "'Geist Mono', monospace" }}>{secundario}</div>}
         <div style={{ fontSize: 12.5, color: s.muted, marginTop: 18, lineHeight: 1.6, maxWidth: '40ch' }}>
-          Soma dos pregões lançados até {rotuloDia(ultimoDia)}. Operações executadas na conta, não simuladas.
+          Soma dos pregões lançados até {rotuloDia(ultimoDia)}.
         </div>
       </div>
       <dl style={{ margin: 0 }}>

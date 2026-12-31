@@ -70,7 +70,7 @@ export default function AvelPortfoliosPage() {
 
         <div style={{marginBottom:28}}>
           <h1 style={{fontSize:28,fontWeight:800,marginBottom:6}}>Todos os Portfólios</h1>
-          <p style={{color:s.muted,fontSize:14}}>{filtered.length} portfólios · Conta real · Método 6015</p>
+          <p style={{color:s.muted,fontSize:14}}>{filtered.length} portfólios · Método 6015</p>
         </div>
 
         {/* Filtro por tipo */}

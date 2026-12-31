@@ -1,5 +1,5 @@
 /* ============================================================================
- *  PORTFÓLIO PÚBLICO (conta real) · cálculo único usado pela Home e pela Mentoria
+ *  PORTFÓLIO PÚBLICO · cálculo único usado pela Home e pela Mentoria
  *
  *  Base: CAPITAL_REAL, o capital que estava de fato na conta XP quando o
  *  portfólio começou (os 22.400 do cadastro eram só o capital recomendado).

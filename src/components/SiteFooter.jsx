@@ -10,7 +10,7 @@ export default function SiteFooter() {
         <div className="ft-foot-top">
           <div>
             <div className="ft-foot-brand">Frantiesco <span>Trader</span></div>
-            <div className="ft-foot-tag">Estratégias quantitativas em conta real, com o histórico aberto. Método 6015.</div>
+            <div className="ft-foot-tag">Estratégias quantitativas com o histórico aberto. Método 6015.</div>
           </div>
           <div className="ft-foot-cols">
             <div className="ft-foot-col">
@@ -35,7 +35,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="ft-foot-risk">
-          Resultados passados não garantem retornos futuros. Operar derivativos envolve risco, incluindo a possibilidade de perda do capital investido. Os resultados publicados são de conta real e refletem o último lançamento, não a posição em tempo real do mercado.
+          Resultados passados não garantem retornos futuros. Operar derivativos envolve risco, incluindo a possibilidade de perda do capital investido. Os resultados publicados refletem o último lançamento, não a posição em tempo real do mercado.
         </div>
         <div className="ft-foot-copy">© {new Date().getFullYear()} Frantiesco Trader · Método 6015</div>
       </div>

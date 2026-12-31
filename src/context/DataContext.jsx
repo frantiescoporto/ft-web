@@ -29,6 +29,18 @@ const roboOk = (x) => !ROBOS_OCULTOS.has(String(x.name || '').trim().toLowerCase
   && !NOME_PROIBIDO.test(x.name || '')
 const portfolioOk = (p) => !NOME_PROIBIDO.test(p.name || '') && !NOME_PROIBIDO.test(p.logo || '')
 
+// Configuração com data futura (ex.: a do mês que vem) só passa a valer no site no dia dela
+const hojeKey = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}` }
+function configVigente(p) {
+  try {
+    const todas = JSON.parse(p.config_versions || '[]')
+    const cv = todas.filter(v => !v.valid_from || String(v.valid_from) <= hojeKey())
+    if (!cv.length || cv.length === todas.length) return p
+    const atual = cv.slice().sort((a, b) => String(b.valid_from || '').localeCompare(String(a.valid_from || '')))[0]
+    return { ...p, config_versions: JSON.stringify(cv), robots_json: atual.robots_json }
+  } catch { return p }
+}
+
 const DataContext = createContext(null)
 
 export function DataProvider({ children }) {
@@ -50,7 +62,7 @@ export function DataProvider({ children }) {
           fetch('/data/mentorados-ops.json'),
         ])
         const [p, mp, mo] = await Promise.all([pRes.json(), mpRes.json(), moRes.json()])
-        if (vivo) setBase({ portfolios: (p || []).filter(portfolioOk), mentPortfolios: (mp || []).filter(portfolioOk), mentOps: (mo || []).filter(o => !NOME_PROIBIDO.test(o.ativo || '')), loading: false })
+        if (vivo) setBase({ portfolios: (p || []).filter(portfolioOk), mentPortfolios: (mp || []).filter(portfolioOk).map(configVigente), mentOps: (mo || []).filter(o => !NOME_PROIBIDO.test(o.ativo || '')), loading: false })
       } catch (e) {
         console.error('DataContext error:', e)
         if (vivo) setBase(b => ({ ...b, loading: false }))

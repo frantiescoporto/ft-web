@@ -6,8 +6,8 @@ import { CDI_MONTHLY } from '../lib/benchmarks.js'
 /**
  * AvelClientesPage.jsx — rota /avel-clientes
  *
- * Página dedicada ao cliente Avel. Mostra o histórico REAL do portfólio
- * NELO + AVEL (conta real), o calendário de resultados e a curva de patrimônio
+ * Página dedicada ao cliente Avel. Mostra o histórico do portfólio
+ * NELO + AVEL, o calendário de resultados e a curva de patrimônio
  * comparada ao CDI.
  *
  * ── DE ONDE VEM CADA NÚMERO ──────────────────────────────────────────────────
@@ -194,7 +194,7 @@ export default function AvelClientesPage() {
           marginBottom: 20, background: `${s.accent}0d` }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: s.accent,
             display: 'inline-block', boxShadow: `0 0 8px ${s.accent}` }} />
-          ÁREA DO CLIENTE AVEL · CONTA REAL
+          ÁREA DO CLIENTE AVEL
         </div>
 
         <h1 style={{ fontSize: 'clamp(32px, 4.6vw, 54px)', fontWeight: 900,
@@ -204,7 +204,7 @@ export default function AvelClientesPage() {
 
         <p style={{ fontSize: 'clamp(15px, 1.5vw, 17px)', color: s.muted,
           lineHeight: 1.7, maxWidth: 660, marginBottom: 30 }}>
-          {robos.length} estratégias rodando em conta real desde{' '}
+          {robos.length} estratégias desde{' '}
           {mesLegivel(resumo.inicio)}. {resumo.nOps.toLocaleString('pt-BR')} operações,{' '}
           {resumo.nMeses} meses de histórico, todos publicados, inclusive os negativos.
         </p>
@@ -424,7 +424,7 @@ export default function AvelClientesPage() {
       <footer style={{ background: s.surface, borderTop: `1px solid ${s.border}`,
         padding: '28px 32px', textAlign: 'center', color: s.muted, fontSize: 13 }}>
         <div style={{ maxWidth: 800, margin: '0 auto 10px', fontSize: 12, lineHeight: 1.7 }}>
-          ⚠ Resultados de conta real do portfólio {PORTFOLIO_NOME}, apurados sobre capital base
+          ⚠ Resultados do portfólio {PORTFOLIO_NOME}, apurados sobre capital base
           de {fmtRc(capital)} com lote fixo. Resultados passados não garantem resultados futuros.
           Operações no mercado futuro envolvem risco, incluindo a possibilidade de perda do
           capital investido. CDI: série 4390 do Banco Central do Brasil.
@@ -472,7 +472,7 @@ function GraficoCurva({ curva, curvaCDI }) {
     <div style={{ background: s.card, border: `1px solid ${s.border}`, borderRadius: 14, padding: '18px 16px 10px' }}>
       {/* legenda — obrigatória com 2 séries */}
       <div style={{ display: 'flex', gap: 20, marginBottom: 10, paddingLeft: 6, flexWrap: 'wrap' }}>
-        <Legenda cor={s.accent} texto={`${PORTFOLIO_NOME} (conta real)`} />
+        <Legenda cor={s.accent} texto={PORTFOLIO_NOME} />
         <Legenda cor={s.blue} texto="CDI (Banco Central)" tracejado />
       </div>
 
